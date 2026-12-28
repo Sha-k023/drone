@@ -872,28 +872,33 @@ function updateDrones(dt){
       o.b.position.addScaledVector(o.v,dt/6);
       hit=o.b.position.distanceTo(me)<.6;wall=!!isSolid(o.b.position);
     }
-    if(hit&&guardTime<=0){hurtFx();setHp(hp-o.dmg);hurtWait=5;const k=o.dmg*1.2/o.v.length();vel[0]+=o.v.x*k;vel[1]+=o.v.y*k;vel[2]+=o.v.z*k} // 被弾の反動
+    if(hit&&!guarding){hurtFx();setHp(hp-o.dmg);hurtWait=5;const k=o.dmg*1.2/o.v.length();vel[0]+=o.v.x*k;vel[1]+=o.v.y*k;vel[2]+=o.v.z*k} // 被弾の反動
     if(hit||wall||o.t<=0){scene.remove(o.b);bolts.splice(i,1)}
   }
 }
 // 撃墜数・被ダメージ演出・ガード
 const div=id=>{const e=document.createElement('div');e.id=id;document.body.appendChild(e);return e};
 const killsEl=div('kills'),hurtEl=div('hurt'),guardEl=div('guard');
-let kills=0,guardTime=0,guardWait=0,shake=0;
+let kills=0,guarding=false,mouseGuard=false,shake=0;
 const showKills=()=>killsEl.textContent='撃墜 '+kills;showKills();
 function hurtFx(){
   shake=.3;
   hurtEl.classList.remove('on');void hurtEl.offsetWidth;hurtEl.classList.add('on');
 }
-function guard(){
-  if(!playing||guardWait>0)return;
-  guardTime=.5;guardWait=1.5;
-}
-addEventListener('mousedown',e=>{if(e.button==2)guard()});
+// 右ボタンを押している間だけガード。左右同時押しにも対応するためmouseイベントを使う
+addEventListener('mousedown',e=>{
+  if(!playing)return;
+  if(e.button==2)mouseGuard=true;
+  if(e.button==0&&locked)trigger=true;
+});
+addEventListener('mouseup',e=>{if(e.button==2)mouseGuard=false;if(e.button==0)trigger=false});
+addEventListener('blur',()=>mouseGuard=false);
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)mouseGuard=false});
 function updateGuard(dt){
-  guardTime-=dt;guardWait-=dt;shake=Math.max(0,shake-dt);
-  guardEl.className=guardTime>0?'on':guardWait>0?'wait':'';
-  guardEl.textContent=guardTime>0?'ガード中':guardWait>0?'充電中':'右クリック：ガード';
+  shake=Math.max(0,shake-dt);
+  guarding=mouseGuard||!!keys.KeyE; // 右ボタンかEキーを押している間
+  guardEl.className=guarding?'on':'';
+  guardEl.textContent=guarding?'ガード中（射撃不可）':'右クリック / E 長押し：ガード';
 }
 function hurtDrone(d,n){
   d.flash=.1;d.life=Math.max(0,d.life-n);
@@ -925,7 +930,7 @@ myDrone.visible=true;myDrone.scale.setScalar(.9);scene.add(myDrone);
 const selfProps=myDrone.children.filter(o=>o.type=='Group');
 const vel=[0,0,0],beams=[];let trigger=false,shotWait=0;
 function shoot(sx,sy){
-  if(shotWait>0)return;shotWait=.22;
+  if(shotWait>0||guarding)return;shotWait=.22;
   const r=aim(sx,sy),{list,wall}=targets(r,30),end=new THREE.Vector3();
   if(list[0]){end.copy(list[0].d.g.position);hurtDrone(list[0].d,1)}else r.at(Math.min(wall,30),end);
   // 一人称では画面の下側から撃つ
