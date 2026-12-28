@@ -918,9 +918,7 @@ function addGhost(src){
 }
 function updateGhosts(dt){
   for(let i=ghosts.length-1;i>=0;i--){
-    const o=ghosts[i];o.t-=dt;// 一人称では近い残像ほど薄くして、急に出たり消えたりしないようにする
-    const near=third?1:Math.max(0,Math.min(1,(o.g.position.distanceTo(cam.position)-2)/5));
-    o.m.opacity=Math.max(0,o.t*.4)*near*near;o.g.visible=o.m.opacity>0;
+    const o=ghosts[i];o.t-=dt;o.m.opacity=Math.max(0,o.t*.4);o.g.visible=third; // 一人称では残像を描かず、普通の画面にする
     if(o.t<=0){scene.remove(o.g);o.m.dispose();ghosts.splice(i,1)}
   }
   if(sandy&&(ghostWait-=dt)<=0&&Math.hypot(...vel)>2){ghostWait=.1;addGhost(myDrone)} // 動いている間だけ残す
