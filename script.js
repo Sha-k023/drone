@@ -900,21 +900,42 @@ function updateGuard(dt){
   guardEl.className=guarding?'on':'';
   guardEl.textContent=guarding?'ガード中（射撃不可）':'右クリック長押し：ガード';
 }
-// サンデヴィスタ：Eで5秒間、敵と敵弾だけがスローになる。終了後10秒で再使用できる
-const SANDY_TIME=5,SANDY_WAIT=10,SANDY_SLOW=.15;
+// サンデヴィスタ：Eを押している間、敵と敵弾がスローになり残像が出る
+const SANDY_SLOW=.15;
 const sandyEl=div('sandy'),sandyFx=div('sandyfx');
-let sandy=0,sandyWait=0;
-addEventListener('keydown',e=>{
-  if(playing&&e.code=='KeyE'&&!e.repeat&&sandy<=0&&sandyWait<=0)sandy=SANDY_TIME;
-});
+let sandy=false,ghostWait=0;
+const ghosts=[];
+// 画面の残像：前のフレームを重ねて描く
+const trail=document.createElement('canvas');trail.id='trail';ren.domElement.after(trail);
+const tctx=trail.getContext('2d');
 function updateSandy(dt){
-  if(sandy>0){if((sandy-=dt)<=0)sandyWait=SANDY_WAIT}else sandyWait-=dt;
-  const on=sandy>0;
-  document.body.classList.toggle('sandy',on);
-  sandyEl.textContent=on?'サンデヴィスタ '+sandy.toFixed(1):sandyWait>0?'再使用まで '+Math.ceil(sandyWait):'E：サンデヴィスタ';
-  return on?dt*SANDY_SLOW:dt; // 敵側に流れる時間
+  const was=sandy;sandy=!!keys.KeyE;
+  if(sandy&&!was){trail.width=ren.domElement.width>>1;trail.height=ren.domElement.height>>1;tctx.globalAlpha=1;tctx.drawImage(ren.domElement,0,0,trail.width,trail.height)}
+  document.body.classList.toggle('sandy',sandy);
+  sandyEl.textContent=sandy?'サンデヴィスタ発動中':'E長押し：サンデヴィスタ';
+  return sandy?dt*SANDY_SLOW:dt; // 敵側に流れる時間
 }
-function resetSandy(){sandy=0;sandyWait=0}
+function addGhost(src){
+  const m=new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL((performance.now()/1500)%1,1,.6),transparent:true,depthWrite:false});
+  const g=src.clone();g.traverse(o=>{if(o.isMesh)o.material=m});
+  scene.add(g);ghosts.push({g,m,t:.45});
+}
+function updateGhosts(dt){
+  for(let i=ghosts.length-1;i>=0;i--){
+    const o=ghosts[i];o.t-=dt;o.m.opacity=Math.max(0,o.t);
+    if(o.t<=0){scene.remove(o.g);o.m.dispose();ghosts.splice(i,1)}
+  }
+  if(sandy&&(ghostWait-=dt)<=0){
+    ghostWait=.15;
+    for(const d of drones)if(d.life&&d.g.position.distanceTo(cam.position)<30)addGhost(d.g);
+    if(third)addGhost(myDrone);
+  }
+}
+function drawTrail(){
+  if(!sandy)return;
+  tctx.globalAlpha=.3;tctx.drawImage(ren.domElement,0,0,trail.width,trail.height);
+}
+function resetSandy(){keys.KeyE=false}
 function hurtDrone(d,n){
   d.flash=.1;d.life=Math.max(0,d.life-n);
   if(!d.life){kills++;showKills();const q=d.g.position;d.g.visible=false;d.wait=12;burst([Math.floor(q.x),Math.floor(q.y),Math.floor(q.z)],10)}
@@ -1012,7 +1033,9 @@ function loop(now){
   animate(now,dt);
   view(dt);
   if(shake>0){cam.position.x+=(Math.random()-.5)*shake*.5;cam.position.y+=(Math.random()-.5)*shake*.5}
+  updateGhosts(dt);
   ren.render(scene,cam);
+  drawTrail();
 }
 prewarm();
 requestAnimationFrame(loop);
