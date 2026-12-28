@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drone</title>
+<meta name="search" content="ブロックを壊して置ける3Dサンドボックスゲーム。2080年の荒廃した東京を探索し、自由に壊して建てる。砂ぼこりの空と崩れたビルの景色で、マウス、キーボード、タッチで遊べる。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="vig"></div>
+<div id="hot"><div id="name"></div><div id="bag" aria-label="ホットバー"></div></div>
+<div id="stick" aria-label="移動スティック"><i></i></div>
+<div id="cross">+</div>
+<div id="hp"><div>HP<b>100</b></div><p><u></u><i></i></p></div>
+<div id="acts"><button id="boost">加速</button></div>
+<div id="msg">
+<h1>東京2080</h1>
+<p>あなたはドローンになって廃都を飛び、敵のドローンを撃ち落とします。</p>
+<p>PC：Wで視点の向きに飛び、Sで後退、ADで左右移動、Shiftで加速。マウスを動かすと視点が回り、左クリックで射撃（長押しで連射）。Vで視点を切り替え。Escでカーソルを戻し、クリックで再開。<br>スマホ：スティックを前に倒すと視点の向きに飛び、ドラッグで見回し、タップで射撃。右下のボタンで加速。</p>
+<button id="go">はじめる</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
