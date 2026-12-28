@@ -896,10 +896,25 @@ addEventListener('blur',()=>mouseGuard=false);
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)mouseGuard=false});
 function updateGuard(dt){
   shake=Math.max(0,shake-dt);
-  guarding=mouseGuard||!!keys.KeyE; // 右ボタンかEキーを押している間
+  guarding=mouseGuard; // 右ボタンを押している間
   guardEl.className=guarding?'on':'';
-  guardEl.textContent=guarding?'ガード中（射撃不可）':'右クリック / E 長押し：ガード';
+  guardEl.textContent=guarding?'ガード中（射撃不可）':'右クリック長押し：ガード';
 }
+// サンデヴィスタ：Eで5秒間、敵と敵弾だけがスローになる。終了後10秒で再使用できる
+const SANDY_TIME=5,SANDY_WAIT=10,SANDY_SLOW=.15;
+const sandyEl=div('sandy'),sandyFx=div('sandyfx');
+let sandy=0,sandyWait=0;
+addEventListener('keydown',e=>{
+  if(playing&&e.code=='KeyE'&&!e.repeat&&sandy<=0&&sandyWait<=0)sandy=SANDY_TIME;
+});
+function updateSandy(dt){
+  if(sandy>0){if((sandy-=dt)<=0)sandyWait=SANDY_WAIT}else sandyWait-=dt;
+  const on=sandy>0;
+  document.body.classList.toggle('sandy',on);
+  sandyEl.textContent=on?'サンデヴィスタ '+sandy.toFixed(1):sandyWait>0?'再使用まで '+Math.ceil(sandyWait):'E：サンデヴィスタ';
+  return on?dt*SANDY_SLOW:dt; // 敵側に流れる時間
+}
+function resetSandy(){sandy=0;sandyWait=0}
 function hurtDrone(d,n){
   d.flash=.1;d.life=Math.max(0,d.life-n);
   if(!d.life){kills++;showKills();const q=d.g.position;d.g.visible=false;d.wait=12;burst([Math.floor(q.x),Math.floor(q.y),Math.floor(q.z)],10)}
@@ -990,8 +1005,8 @@ function loop(now){
     fly3d(dt);
     if(p[1]<-12)respawn();
     updateGuard(dt);
-    updateDrones(dt);
-    if(hp<=0){respawn();vel.fill(0);setHp(100);resetDrones()}
+    updateDrones(updateSandy(dt));
+    if(hp<=0){respawn();vel.fill(0);setHp(100);resetDrones();resetSandy()}
     else if((hurtWait-=dt)<=0)setHp(hp+4*dt);
   }
   animate(now,dt);
