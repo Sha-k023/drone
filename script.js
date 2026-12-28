@@ -900,19 +900,15 @@ function updateGuard(dt){
   guardEl.className=guarding?'on':'';
   guardEl.textContent=guarding?'ガード中（射撃不可）':'右クリック長押し：ガード';
 }
-// サンデヴィスタ：Eを押している間、敵と敵弾がスローになり残像が出る
+// サンデヴィスタ：Eで切り替え。敵と敵弾がスローになり、自機の残像が出る
 const SANDY_SLOW=.15;
 const sandyEl=div('sandy'),sandyFx=div('sandyfx');
 let sandy=false,ghostWait=0;
 const ghosts=[];
-// 画面の残像：前のフレームを重ねて描く
-const trail=document.createElement('canvas');trail.id='trail';ren.domElement.after(trail);
-const tctx=trail.getContext('2d');
+addEventListener('keydown',e=>{if(playing&&e.code=='KeyE'&&!e.repeat)sandy=!sandy});
 function updateSandy(dt){
-  const was=sandy;sandy=!!keys.KeyE;
-  if(sandy&&!was){trail.width=ren.domElement.width>>1;trail.height=ren.domElement.height>>1;tctx.globalAlpha=1;tctx.drawImage(ren.domElement,0,0,trail.width,trail.height)}
   document.body.classList.toggle('sandy',sandy);
-  sandyEl.textContent=sandy?'サンデヴィスタ発動中':'E長押し：サンデヴィスタ';
+  sandyEl.textContent=sandy?'サンデヴィスタ発動中（Eで解除）':'E：サンデヴィスタ';
   return sandy?dt*SANDY_SLOW:dt; // 敵側に流れる時間
 }
 function addGhost(src){
@@ -922,20 +918,12 @@ function addGhost(src){
 }
 function updateGhosts(dt){
   for(let i=ghosts.length-1;i>=0;i--){
-    const o=ghosts[i];o.t-=dt;o.m.opacity=Math.max(0,o.t);
+    const o=ghosts[i];o.t-=dt;o.m.opacity=Math.max(0,o.t*1.2);
     if(o.t<=0){scene.remove(o.g);o.m.dispose();ghosts.splice(i,1)}
   }
-  if(sandy&&(ghostWait-=dt)<=0){
-    ghostWait=.15;
-    for(const d of drones)if(d.life&&d.g.position.distanceTo(cam.position)<30)addGhost(d.g);
-    if(third)addGhost(myDrone);
-  }
+  if(sandy&&(ghostWait-=dt)<=0&&Math.hypot(...vel)>2){ghostWait=.05;addGhost(myDrone)} // 動いている間だけ残す
 }
-function drawTrail(){
-  if(!sandy)return;
-  tctx.globalAlpha=.3;tctx.drawImage(ren.domElement,0,0,trail.width,trail.height);
-}
-function resetSandy(){keys.KeyE=false}
+function resetSandy(){sandy=false}
 function hurtDrone(d,n){
   d.flash=.1;d.life=Math.max(0,d.life-n);
   if(!d.life){kills++;showKills();const q=d.g.position;d.g.visible=false;d.wait=12;burst([Math.floor(q.x),Math.floor(q.y),Math.floor(q.z)],10)}
@@ -970,7 +958,7 @@ function shoot(sx,sy){
   const r=aim(sx,sy),{list,wall}=targets(r,30),end=new THREE.Vector3();
   if(list[0]){end.copy(list[0].d.g.position);hurtDrone(list[0].d,1)}else r.at(Math.min(wall,30),end);
   // 一人称では画面の下側から撃つ
-  const from=third?new THREE.Vector3(p[0],p[1]+.35,p[2]):cam.localToWorld(new THREE.Vector3(.18,-.16,-.5));
+  const from=third||sandy?new THREE.Vector3(p[0],p[1]+.35,p[2]):cam.localToWorld(new THREE.Vector3(.18,-.16,-.5));
   const m=new THREE.Mesh(droneBox,selfEye);
   m.position.lerpVectors(from,end,.5);m.scale.set(.04,.04,from.distanceTo(end));m.lookAt(end);
   scene.add(m);beams.push({m,t:.07});
@@ -1000,11 +988,11 @@ function view(dt){
   myDrone.position.set(p[0],p[1]+.45,p[2]);
   const roll=(vel[0]*Math.cos(yaw)-vel[2]*Math.sin(yaw))*.005; // 横移動で傾く
   myDrone.rotation.set(-pitch,yaw+Math.PI,roll*3,'YXZ');
-  myDrone.visible=third;
+  myDrone.visible=third||sandy;
   selfProps.forEach(o=>o.rotation.y+=dt*40);
   cam.position.copy(myDrone.position);cam.rotation.set(pitch,yaw,-roll,'YXZ');
-  if(third){ // 壁があれば手前に寄せる
-    const off=new THREE.Vector3(-fx*c*3-fx*sn,-sn*3+c,-fz*c*3-fz*sn),v=new THREE.Vector3();
+  if(third||sandy){ // 壁があれば手前に寄せる
+    const off=new THREE.Vector3(-fx*c*3-fx*sn,-sn*3+c,-fz*c*3-fz*sn).multiplyScalar(sandy?1.8:1),v=new THREE.Vector3(); // 発動中は引いて残像を見せる
     let k=0;while(k<1){v.copy(myDrone.position).addScaledVector(off,k+.05);if(isSolid(v))break;k+=.05}
     cam.position.addScaledVector(off,k);
   }
@@ -1035,7 +1023,6 @@ function loop(now){
   if(shake>0){cam.position.x+=(Math.random()-.5)*shake*.5;cam.position.y+=(Math.random()-.5)*shake*.5}
   updateGhosts(dt);
   ren.render(scene,cam);
-  drawTrail();
 }
 prewarm();
 requestAnimationFrame(loop);
