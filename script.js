@@ -912,16 +912,16 @@ function updateSandy(dt){
   return sandy?dt*SANDY_SLOW:dt; // 敵側に流れる時間
 }
 function addGhost(src){
-  const m=new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL((performance.now()/1500)%1,1,.6),transparent:true,depthWrite:false});
-  const g=src.clone();g.traverse(o=>{if(o.isMesh)o.material=m});
-  scene.add(g);ghosts.push({g,m,t:.45});
+  const m=new THREE.MeshBasicMaterial({color:0x40ffa0,transparent:true,depthWrite:false});
+  const g=src.clone();g.visible=true;g.traverse(o=>{if(o.isMesh)o.material=m});
+  scene.add(g);ghosts.push({g,m,t:1.2});
 }
 function updateGhosts(dt){
   for(let i=ghosts.length-1;i>=0;i--){
-    const o=ghosts[i];o.t-=dt;o.m.opacity=Math.max(0,o.t*1.2);
+    const o=ghosts[i];o.t-=dt;o.m.opacity=Math.max(0,o.t*.4);o.g.visible=o.g.position.distanceTo(cam.position)>1.5;
     if(o.t<=0){scene.remove(o.g);o.m.dispose();ghosts.splice(i,1)}
   }
-  if(sandy&&(ghostWait-=dt)<=0&&Math.hypot(...vel)>2){ghostWait=.05;addGhost(myDrone)} // 動いている間だけ残す
+  if(sandy&&(ghostWait-=dt)<=0&&Math.hypot(...vel)>2){ghostWait=.1;addGhost(myDrone)} // 動いている間だけ残す
 }
 function resetSandy(){sandy=false}
 function hurtDrone(d,n){
@@ -958,7 +958,7 @@ function shoot(sx,sy){
   const r=aim(sx,sy),{list,wall}=targets(r,30),end=new THREE.Vector3();
   if(list[0]){end.copy(list[0].d.g.position);hurtDrone(list[0].d,1)}else r.at(Math.min(wall,30),end);
   // 一人称では画面の下側から撃つ
-  const from=third||sandy?new THREE.Vector3(p[0],p[1]+.35,p[2]):cam.localToWorld(new THREE.Vector3(.18,-.16,-.5));
+  const from=third?new THREE.Vector3(p[0],p[1]+.35,p[2]):cam.localToWorld(new THREE.Vector3(.18,-.16,-.5));
   const m=new THREE.Mesh(droneBox,selfEye);
   m.position.lerpVectors(from,end,.5);m.scale.set(.04,.04,from.distanceTo(end));m.lookAt(end);
   scene.add(m);beams.push({m,t:.07});
@@ -988,11 +988,11 @@ function view(dt){
   myDrone.position.set(p[0],p[1]+.45,p[2]);
   const roll=(vel[0]*Math.cos(yaw)-vel[2]*Math.sin(yaw))*.005; // 横移動で傾く
   myDrone.rotation.set(-pitch,yaw+Math.PI,roll*3,'YXZ');
-  myDrone.visible=third||sandy;
+  myDrone.visible=third;
   selfProps.forEach(o=>o.rotation.y+=dt*40);
   cam.position.copy(myDrone.position);cam.rotation.set(pitch,yaw,-roll,'YXZ');
-  if(third||sandy){ // 壁があれば手前に寄せる
-    const off=new THREE.Vector3(-fx*c*3-fx*sn,-sn*3+c,-fz*c*3-fz*sn).multiplyScalar(sandy?1.8:1),v=new THREE.Vector3(); // 発動中は引いて残像を見せる
+  if(third){ // 壁があれば手前に寄せる
+    const off=new THREE.Vector3(-fx*c*3-fx*sn,-sn*3+c,-fz*c*3-fz*sn),v=new THREE.Vector3();
     let k=0;while(k<1){v.copy(myDrone.position).addScaledVector(off,k+.05);if(isSolid(v))break;k+=.05}
     cam.position.addScaledVector(off,k);
   }
