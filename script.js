@@ -762,15 +762,16 @@ function move(axis,d){
   if(!blocked(q)){p=q;return true}
   return false;
 }
-// 敵ドローン3種。壊すと12秒後に別の場所へ現れる
+// 敵ドローン3種。壊すと3秒後に別の場所へ現れる
 const TYPES=[ // 大きさ、耐久、速さ、射撃間隔、威力、保つ距離、色
-  {size:1,hp:3,speed:4,cool:1.2,dmg:5,keep:9,color:0x14161c},   // 標準型
-  {size:.65,hp:1,speed:7.5,cool:.7,dmg:2,keep:5,color:0x3a414d}, // 偵察型
-  {size:1.7,hp:10,speed:2.2,cool:2.2,dmg:9,keep:14,color:0x241416}, // 重装型
-  {size:1.3,hp:5,speed:3.5,cool:1.4,dmg:6,keep:11,color:0x282a2f}]; // 折りたたみ型
+  {size:1,hp:3,speed:7,cool:1.2,dmg:5,keep:9,color:0x14161c},   // 標準型
+  {size:.65,hp:1,speed:12,cool:.7,dmg:2,keep:5,color:0x3a414d}, // 偵察型
+  {size:1.7,hp:10,speed:4,cool:2.2,dmg:9,keep:14,color:0x241416}, // 重装型
+  {size:1.3,hp:5,speed:6,cool:1.4,dmg:6,keep:11,color:0x282a2f}]; // 折りたたみ型
 const drones=[],bolts=[],boltGeo=new THREE.BoxGeometry(.05,.05,2.4),boltMat=new THREE.MeshBasicMaterial({color:0xff3b2f});
 const droneBox=new THREE.BoxGeometry(1,1,1);
-[0,3,0,1,1,2,0,1,3,0,1,2,0,1,0,3].forEach((kind,i)=>{
+Array.from({length:50},(_,i)=>[0,3,0,1,1,2,0,1,3,0,1,2,0,1,0,3,1,0,1,3,0,1,2,0,1][i%25]).forEach // 敵は最大50機
+((kind,i)=>{
   const T=TYPES[kind],g=new THREE.Group(),rotors=[];
   // 上面を明るく、下面を暗くして角を立たせる
   const faces=c=>[.8,.62,1.3,.4,1,.5].map(k=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k)}));
@@ -795,7 +796,7 @@ const droneBox=new THREE.BoxGeometry(1,1,1);
       part(steel,.09,.08,.09,mx,.21,mz,.78);part(steel,.05,.04,.05,mx,.27,mz);
     }
     g.visible=false;scene.add(g);
-    drones.push({g,rotors,eye,T,life:0,wait:3+i*2,cool:2,flash:0});
+    drones.push({g,rotors,eye,T,life:0,wait:2+i*.6,cool:2,flash:0});
     return;
   }
   const wide=kind==2?.6:.38;
@@ -829,7 +830,7 @@ const droneBox=new THREE.BoxGeometry(1,1,1);
   }
   if(kind==2){part(black,.22,.16,.4,0,-.2,.1);part(steel,.07,.07,.6,0,-.22,.54)} // 下部の砲
   g.visible=false;scene.add(g);
-  drones.push({g,rotors,eye,T,life:0,wait:3+i*2,cool:2,flash:0});
+  drones.push({g,rotors,eye,T,life:0,wait:2+i*.6,cool:2,flash:0});
 });
 const isSolid=v=>get(Math.floor(v.x),Math.floor(v.y),Math.floor(v.z));
 const clearLine=(a,b)=>{const n=Math.ceil(a.distanceTo(b)/.4),v=new THREE.Vector3();for(let i=1;i<n;i++){v.lerpVectors(a,b,i/n);if(isSolid(v))return false}return true};
@@ -928,7 +929,7 @@ function updateGhosts(dt){
 function resetSandy(){sandy=false}
 function hurtDrone(d,n){
   d.flash=.1;d.life=Math.max(0,d.life-n);
-  if(!d.life){kills++;showKills();const q=d.g.position;d.g.visible=false;d.wait=12;burst([Math.floor(q.x),Math.floor(q.y),Math.floor(q.z)],10)}
+  if(!d.life){kills++;showKills();const q=d.g.position;d.g.visible=false;d.wait=3;burst([Math.floor(q.x),Math.floor(q.y),Math.floor(q.z)],10)}
 }
 function aim(sx,sy){
   cam.updateMatrixWorld();
@@ -944,7 +945,7 @@ function targets(r,range){
   return{list,wall};
 }
 function resetDrones(){
-  drones.forEach((d,i)=>{d.life=0;d.g.visible=false;d.wait=3+i*2});
+  drones.forEach((d,i)=>{d.life=0;d.g.visible=false;d.wait=2+i*.6});
   bolts.splice(0).forEach(o=>scene.remove(o.b));
 }
 
