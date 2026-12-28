@@ -913,12 +913,14 @@ function updateSandy(dt){
 }
 function addGhost(src){
   const m=new THREE.MeshBasicMaterial({color:0x40ffa0,transparent:true,depthWrite:false});
-  const g=src.clone();g.visible=true;g.traverse(o=>{if(o.isMesh)o.material=m});
+  const g=src.clone();m.opacity=0;g.visible=false;g.traverse( /* 生まれた瞬間は描かない。次のフレームで濃さを決める */o=>{if(o.isMesh)o.material=m});
   scene.add(g);ghosts.push({g,m,t:1.2});
 }
 function updateGhosts(dt){
   for(let i=ghosts.length-1;i>=0;i--){
-    const o=ghosts[i];o.t-=dt;o.m.opacity=Math.max(0,o.t*.4);o.g.visible=third; // 一人称では残像を描かず、普通の画面にする
+    const o=ghosts[i];o.t-=dt;o.m.opacity=Math.max(0,o.t*.4);// 一人称では目の前の残像を隠し、離れるほど濃くする
+    const near=third?1:Math.max(0,Math.min(1,(o.g.position.distanceTo(cam.position)-2)/5));
+    o.m.opacity*=near*near;o.g.visible=o.m.opacity>0;
     if(o.t<=0){scene.remove(o.g);o.m.dispose();ghosts.splice(i,1)}
   }
   if(sandy&&(ghostWait-=dt)<=0&&Math.hypot(...vel)>2){ghostWait=.1;addGhost(myDrone)} // 動いている間だけ残す
