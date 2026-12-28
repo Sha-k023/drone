@@ -770,7 +770,7 @@ const TYPES=[ // 大きさ、耐久、速さ、射撃間隔、威力、保つ距
   {size:1.3,hp:5,speed:6,cool:1.4,dmg:6,keep:11,color:0x282a2f}]; // 折りたたみ型
 const drones=[],bolts=[],boltGeo=new THREE.BoxGeometry(.05,.05,2.4),boltMat=new THREE.MeshBasicMaterial({color:0xff3b2f});
 const droneBox=new THREE.BoxGeometry(1,1,1);
-Array.from({length:50},(_,i)=>[0,3,0,1,1,2,0,1,3,0,1,2,0,1,0,3,1,0,1,3,0,1,2,0,1][i%25]).forEach // 敵は最大50機
+Array.from({length:32},(_,i)=>[0,3,0,1,1,2,0,1,3,0,1,2,0,1,0,3,1,0,1,3,0,1,2,0,1][i%25]).forEach // 敵は最大50機
 ((kind,i)=>{
   const T=TYPES[kind],g=new THREE.Group(),rotors=[];
   // 上面を明るく、下面を暗くして角を立たせる
