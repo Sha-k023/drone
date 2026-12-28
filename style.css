@@ -55,3 +55,6 @@ body.sandy #sandy{color:#6dffc0}
 body canvas{transition:filter .2s}
 body.sandy canvas{filter:saturate(.5) contrast(1.25) hue-rotate(35deg)}
 @media(pointer:coarse){#sandy{display:none}}
+#trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+body.sandy #trail{opacity:.65;filter:saturate(1.4) hue-rotate(35deg)}
+body>div{z-index:1}
