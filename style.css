@@ -49,10 +49,8 @@ button:focus-visible{outline:3px solid var(--hot)}
 body:has(#guard.on) #hurt{opacity:1;animation:none;box-shadow:inset 0 0 90px 20px #4fc3ffaa}
 @media(pointer:coarse){#guard{display:none}}
 #sandy{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);color:#fff;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000c;pointer-events:none;white-space:nowrap}
-#sandyfx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;box-shadow:inset 0 0 160px 50px #19ff9c88;background:#00ffa015}
+#sandyfx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;box-shadow:inset 0 0 110px 35px #19ff9caa}
 body.sandy #sandyfx{opacity:1}
 body.sandy #sandy{color:#6dffc0}
-body canvas{transition:filter .2s}
-body.sandy canvas{filter:saturate(.5) contrast(1.25) hue-rotate(35deg)}
 @media(pointer:coarse){#sandy{display:none}}
 body>div{z-index:1}
