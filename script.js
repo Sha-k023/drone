@@ -872,13 +872,32 @@ function updateDrones(dt){
       o.b.position.addScaledVector(o.v,dt/6);
       hit=o.b.position.distanceTo(me)<.6;wall=!!isSolid(o.b.position);
     }
-    if(hit){setHp(hp-o.dmg);hurtWait=5;const k=o.dmg*1.2/o.v.length();vel[0]+=o.v.x*k;vel[1]+=o.v.y*k;vel[2]+=o.v.z*k} // 被弾の反動
+    if(hit&&guardTime<=0){hurtFx();setHp(hp-o.dmg);hurtWait=5;const k=o.dmg*1.2/o.v.length();vel[0]+=o.v.x*k;vel[1]+=o.v.y*k;vel[2]+=o.v.z*k} // 被弾の反動
     if(hit||wall||o.t<=0){scene.remove(o.b);bolts.splice(i,1)}
   }
 }
+// 撃墜数・被ダメージ演出・ガード
+const div=id=>{const e=document.createElement('div');e.id=id;document.body.appendChild(e);return e};
+const killsEl=div('kills'),hurtEl=div('hurt'),guardEl=div('guard');
+let kills=0,guardTime=0,guardWait=0,shake=0;
+const showKills=()=>killsEl.textContent='撃墜 '+kills;showKills();
+function hurtFx(){
+  shake=.3;
+  hurtEl.classList.remove('on');void hurtEl.offsetWidth;hurtEl.classList.add('on');
+}
+function guard(){
+  if(!playing||guardWait>0)return;
+  guardTime=.5;guardWait=1.5;
+}
+addEventListener('mousedown',e=>{if(e.button==2)guard()});
+function updateGuard(dt){
+  guardTime-=dt;guardWait-=dt;shake=Math.max(0,shake-dt);
+  guardEl.className=guardTime>0?'on':guardWait>0?'wait':'';
+  guardEl.textContent=guardTime>0?'ガード中':guardWait>0?'充電中':'右クリック：ガード';
+}
 function hurtDrone(d,n){
   d.flash=.1;d.life=Math.max(0,d.life-n);
-  if(!d.life){const q=d.g.position;d.g.visible=false;d.wait=12;burst([Math.floor(q.x),Math.floor(q.y),Math.floor(q.z)],10)}
+  if(!d.life){kills++;showKills();const q=d.g.position;d.g.visible=false;d.wait=12;burst([Math.floor(q.x),Math.floor(q.y),Math.floor(q.z)],10)}
 }
 function aim(sx,sy){
   cam.updateMatrixWorld();
@@ -965,12 +984,14 @@ function loop(now){
   if(playing){
     fly3d(dt);
     if(p[1]<-12)respawn();
+    updateGuard(dt);
     updateDrones(dt);
     if(hp<=0){respawn();vel.fill(0);setHp(100);resetDrones()}
     else if((hurtWait-=dt)<=0)setHp(hp+4*dt);
   }
   animate(now,dt);
   view(dt);
+  if(shake>0){cam.position.x+=(Math.random()-.5)*shake*.5;cam.position.y+=(Math.random()-.5)*shake*.5}
   ren.render(scene,cam);
 }
 prewarm();
